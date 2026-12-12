@@ -75,6 +75,7 @@ function ModerationPanel() {
           {translate("app.platform.yakist_platformy")}
         </span>
         <h1>{translate("app.platform.moderatsiya")}</h1>
+        <a className="outline small" href="/admin/articles">{translate("articles.name")}</a>
         <p>
           {translate("app.platform.skarhy_perevirka_vakansiy_i_zhurnal_rishen")}
         </p>

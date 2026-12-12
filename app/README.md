@@ -43,3 +43,13 @@ The unmounted `app/_platform/` UI is deprecated as of this PR. Remove it in the 
 Employer draft saves stay on the current browser under the employer's account-scoped key. Editing or reloading a draft does not publish it. The server publish command validates the payload and creates a pending SQLite job. Drafts have no server ID or cross-device synchronization. See [the employer workspace guide](../docs/employer-workspace.md).
 
 The employer workspace uses `employer/repositories/drafts.js` for account-scoped browser persistence. Server commands use `employer/server/vacancy-repository.js` for owned vacancies. The proposed matching port and versioned result type live in `employer/contracts/candidate-matching.ts`; transport and visibility enforcement are tracked in #28.
+
+## Articles
+
+Verified moderators can open **Статті** from /admin, create a draft at /admin/articles?edit=new, edit it by clicking its title and publish it with the checkbox. Clearing the checkbox removes it from the public site. Delete requires confirmation. The admin page reads SQLite on the server. POST /api/articles handles save and delete with an origin check and a fresh moderator check inside the transaction.
+
+Public pages use /articles, /articles/{category} and /articles/{category}/{slug}. The title and summary supply SEO metadata. Only published articles contribute to the sitemap. Set PRATSIA_ORIGIN to the public site origin. Categories live in common/articles/categories.js and labels in common/locales/uk.json. Keep existing category IDs stable or migrate the affected articles. Changing a category or slug changes the public URL.
+
+Paste from Word using Ctrl+V or Cmd+V. The editor accepts HTML or plain text and converts common Word list markers. Server-side sanitization retains basic formatting, links and tables. Images, page layout, fonts and complex list numbering are not preserved. No .docx upload is needed.
+
+Install with npm ci. The normal migration runner applies 0010_articles.sql. Run npm test, npm run build and npm run test:http with Chromium installed. The browser test uses representative clipboard HTML.

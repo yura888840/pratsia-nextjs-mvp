@@ -24,6 +24,7 @@ export function CandidateHome() {
           <Link href="/search?filter=noExperience">{translate("candidate.search")} <span aria-hidden="true">→</span></Link>
         </article>
       </div>
+      <Link href="/articles" style={{ display: "inline-block", marginTop: 20, color: "var(--color-brand)", fontWeight: 600 }}>{translate("articles.name")} →</Link>
     </section>
   );
 }

@@ -10,7 +10,7 @@ const columns = [
     { href: "/search", label: translate("footer.find") },
     { href: "/cv-welcome", label: translate("footer.resume") }, infoLink("resume-guide") ] },
   { title: translate("footer.employer"), links: [infoLink("post-vacancy"), infoLink("resume-search"), infoLink("services")] },
-  { title: translate("footer.project"), links: [infoLink("about"), infoLink("brand"), infoLink("support")] },
+  { title: translate("footer.project"), links: [{ href: "/articles", label: translate("articles.name") }, infoLink("about"), infoLink("brand"), infoLink("support")] },
 ];
 export function SiteFooter({ year }) {
   const config = footerConfig(usePathname());

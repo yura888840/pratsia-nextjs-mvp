@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync} from 'node:fs';
+import {mkdtempSync,rmSync,readdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 const dir=mkdtempSync(path.join(tmpdir(),'pratsia-recovery-test-'));
@@ -11,7 +11,7 @@ const {getSqlite}=await import('../core/db/connection.js');
 test('migrations are repeatable; password reset is single-use and revokes sessions',async()=>{
  try {
   migrate();migrate();
-  assert.equal(getSqlite().prepare('SELECT count(*) AS count FROM pratsia_migrations').get().count,10);
+  assert.equal(getSqlite().prepare('SELECT count(*) AS count FROM pratsia_migrations').get().count,readdirSync('drizzle').filter(name=>name.endsWith('.sql')).length);
   const user=await auth.registerAccount('test@example.invalid','Test user','original-password-2026');
   assert.equal(await auth.authenticate('test@example.invalid','wrong-password-2026'),null);
   assert.equal(await auth.authenticate('test@example.invalid','original-password-2026'),user);
