@@ -20,12 +20,14 @@
     "test:extraction": "node scripts/test-extraction.mjs"
   },
   "dependencies": {
+    "dompurify": "^3.5.1",
     "drizzle-orm": "0.45.4",
     "google-auth-library": "11.3.3",
     "next": "16.3.4",
     "pdfjs-dist": "6.5.438",
     "react": "19.2.6",
     "react-dom": "19.2.6",
+    "sanitize-html": "^2.18.2",
     "zod": "3.25.76"
   },
   "devDependencies": {
