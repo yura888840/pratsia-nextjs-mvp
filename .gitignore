@@ -8,3 +8,6 @@ backups/
 # Storybook generated output
 storybook-static/
 *storybook.log
+
+# Server release archives
+dist/
