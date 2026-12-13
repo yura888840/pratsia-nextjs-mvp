@@ -14,7 +14,7 @@ export function CandidateShell({ children, userName }) {
   const isHome = pathname === "/";
   const showQuickSearch = isHome || pathname === "/search";
   const view = params.get("view") || "search";
-  const { favorites, isCandidate } = useCandidate();
+  const { favorites, isCandidate, isAdmin } = useCandidate();
   return (
     <div
       className={`candidate-app ${isWelcome ? "candidate-welcome-page" : ""} ${isHome ? "candidate-home-page" : ""} ${isResults ? "candidate-results-page" : ""}`}
@@ -25,6 +25,11 @@ export function CandidateShell({ children, userName }) {
         </Link>
         {userName ? (
           <div className="candidate-user-menu">
+            {isAdmin && (
+              <Link className="candidate-articles-admin" href="/admin/articles">
+                {translate("articles.admin")}
+              </Link>
+            )}
             <Link className="candidate-user-name" href="/account">
               {userName}
             </Link>

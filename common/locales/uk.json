@@ -2255,6 +2255,7 @@
   "employer.public.bannerText": "У кабінеті вже доступні чернетки та перегляд вакансій. Публікацію на сайті готуємо до запуску.",
   "employer.public.logout": "Вийти",
   "employer.public.logoutError": "Не вдалося вийти. Спробуйте ще раз.",
+  "articles.admin": "Адміністрування статей",
   "articles.name": "Статті",
   "articles.search": "Пошук роботи",
   "articles.resume": "Резюме",
