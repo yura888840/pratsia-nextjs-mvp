@@ -13,6 +13,9 @@ try {
   const context = await browser.newContext({ baseURL });
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
+  const adminLink = page.locator('.candidate-header a[href="/admin/articles"]');
+  await page.goto("/");
+  assert.equal(await adminLink.count(), 0);
   const auth = {
     email: "editor@example.invalid",
     password: "Article-browser-test-2026",
@@ -32,6 +35,9 @@ try {
     200,
   );
   assert.equal((await post("/api/articles", {})).status(), 403);
+  await page.goto("/");
+  await page.locator(".candidate-user-name").waitFor();
+  assert.equal(await adminLink.count(), 0);
   execFileSync(
     process.execPath,
     [
@@ -46,7 +52,24 @@ try {
     (await post("/api/auth", { ...auth, action: "login" })).status(),
     200,
   );
-  await page.goto("/admin/articles?edit=new");
+  for (const width of [375, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/admin");
+    const panel = await page.locator(".dashboard").boundingBox();
+    assert.ok(panel.x >= 14 && panel.x + panel.width <= width - 14);
+    await page.goto("/");
+    assert.equal(await adminLink.innerText(), t("articles.admin"));
+    assert.ok(await adminLink.isVisible());
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (width === 1440) {
+      const link = await adminLink.boundingBox();
+      const name = await page.locator(".candidate-user-name").boundingBox();
+      assert.ok(link.x + link.width <= name.x && Math.abs(link.y - name.y) < 5);
+    }
+  }
+  await adminLink.click();
+  await page.waitForURL(baseURL + "/admin/articles");
+  await page.getByText(t("articles.new"), { exact: true }).click();
   await page.waitForLoadState("networkidle");
   await page.fill('[name="title"]', "Sample article");
   await page.fill('textarea[name="description"]', "Sample summary");

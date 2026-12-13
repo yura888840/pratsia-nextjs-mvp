@@ -274,11 +274,17 @@
 
 .candidate-user-menu {
   margin-left: auto;
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 20px;
   min-width: 0;
+}
+.candidate-user-menu .candidate-articles-admin {
+  color: var(--color-brand);
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .candidate-user-name {
   font-weight: 600;
@@ -331,6 +337,10 @@
   .candidate-account {
     grid-template-columns: 1fr;
     gap: 20px;
+  }
+  .candidate-articles-admin {
+    flex-basis: 100%;
+    text-align: right;
   }
   .candidate-user-menu {
     gap: 10px;

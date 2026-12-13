@@ -43,6 +43,7 @@ export function CandidateProvider({ children, user }) {
     ...state,
     ready,
     isCandidate,
+    isAdmin: user?.isAdmin === true,
     saveResume: (resume) => {
       if (isCandidate) setState((previous) => ({ ...previous, resume }));
     },
