@@ -95,7 +95,7 @@ Production-сборка, 3 теста Node.js и 43 HTTP-проверки про
 
 ## Локализация
 
-Тексты находятся в `common/locales/uk.json`. Использование токенов и добавление языков: [docs/I18N.md](docs/I18N.md).
+Тексты находятся в `common/locales/ua.json`. Использование токенов и добавление языков: [docs/I18N.md](docs/I18N.md).
 
 ### Registration and Google OAuth
 

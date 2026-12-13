@@ -18,6 +18,6 @@ Supported keys: `hidden`, `showMobile`, `note`, `columns`.
 Auth exclusions take precedence over overrides.
 
 Information pages are defined in `common/site-footer/pages.js` and rendered
-by `app/(info)/[slug]/page.jsx`. Unknown slugs return 404. Content is in `common/locales/uk.json`.
+by `app/(info)/[slug]/page.jsx`. Unknown slugs return 404. Content is in `common/locales/ua.json`.
 Support, employer tools, legal documents and mobile apps have clearly stated
 first-version availability; no unverified external contact or store links are used.

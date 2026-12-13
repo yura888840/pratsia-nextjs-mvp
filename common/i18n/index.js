@@ -1,4 +1,4 @@
-import uk from '../locales/uk.json' with { type: 'json' };
+import uk from '../locales/ua.json' with { type: 'json' };
 import { defaultLocale, formatLocales } from './config.js';
 
 export { defaultLocale };

@@ -48,7 +48,7 @@ The employer workspace uses `employer/repositories/drafts.js` for account-scoped
 
 Verified moderators can open **Статті** from /admin, create a draft at /admin/articles?edit=new, edit it by clicking its title and publish it with the checkbox. Clearing the checkbox removes it from the public site. Delete requires confirmation. The admin page reads SQLite on the server. POST /api/articles handles save and delete with an origin check and a fresh moderator check inside the transaction.
 
-Public pages use /articles, /articles/{category} and /articles/{category}/{slug}. The title and summary supply SEO metadata. Only published articles contribute to the sitemap. Set PRATSIA_ORIGIN to the public site origin. Categories live in common/articles/categories.js and labels in common/locales/uk.json. Keep existing category IDs stable or migrate the affected articles. Changing a category or slug changes the public URL.
+Public pages use /articles, /articles/{category} and /articles/{category}/{slug}. The title and summary supply SEO metadata. Only published articles contribute to the sitemap. Set PRATSIA_ORIGIN to the public site origin. Categories live in common/articles/categories.js and labels in common/locales/ua.json. Keep existing category IDs stable or migrate the affected articles. Changing a category or slug changes the public URL.
 
 Paste from Word using Ctrl+V or Cmd+V. The editor accepts HTML or plain text and converts common Word list markers. Server-side sanitization retains basic formatting, links and tables. Images, page layout, fonts and complex list numbering are not preserved. No .docx upload is needed.
 
