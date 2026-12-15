@@ -22,7 +22,15 @@ const resolvePage = cache((category, slug, extra) => {
       )
       .get(category, slug);
     if (!article) notFound();
+    const related = db
+      .prepare(
+        `SELECT category, slug, title FROM articles
+         WHERE category=? AND published_at IS NOT NULL AND slug<>?
+         ORDER BY published_at DESC, slug LIMIT 3`,
+      )
+      .all(category, slug);
     return {
+      related,
       current,
       article,
       title: article.title,
@@ -33,15 +41,15 @@ const resolvePage = cache((category, slug, extra) => {
   const rows = db
     .prepare(
       `SELECT category,slug,title,description,published_at FROM articles
- WHERE published_at IS NOT NULL AND (? IS NULL OR category=?) ORDER BY published_at DESC`,
+ WHERE published_at IS NOT NULL AND (? IS NULL OR category=?) ORDER BY published_at DESC, slug`,
     )
     .all(category ?? null, category ?? null)
     .filter((row) => categoryFor(row.category));
   return {
     current,
     rows,
-    title: current?.label ?? t("articles.name"),
-    description: t("articles.intro"),
+    title: current?.label ?? t("articles.blog"),
+    description: current?.description ?? t("articles.intro"),
     path: category ? "/articles/" + category : "/articles",
   };
 });
@@ -72,7 +80,7 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function Articles({ params }) {
-  const { title, article, current, rows, path } = resolvePage(
+  const { title, description, article, current, rows, path, related } = resolvePage(
     ...((await params).parts ?? []),
   );
   return (
@@ -113,10 +121,23 @@ export default async function Articles({ params }) {
               }).replace(/</g, "\\u003c"),
             }}
           />
+          {related.length > 0 && (
+            <aside className="story-card">
+              <h2>{t("articles.related")}</h2>
+              <ul>
+                {related.map((item) => (
+                  <li key={item.slug}>
+                    <a href={articlePath(item)}>{item.title}</a>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          )}
         </article>
       ) : (
         <>
-          <div className="story-actions">
+          <p>{description}</p>
+          <nav className="story-actions" aria-label={t("articles.topics")}>
             {[{ slug: "", label: t("articles.all") }, ...categories].map(
               (c) => (
                 <a
@@ -130,12 +151,15 @@ export default async function Articles({ params }) {
                 </a>
               ),
             )}
-          </div>
+          </nav>
           {!rows.length && <p>{t("articles.empty")}</p>}
           {rows.map((row) => (
             <article className="story-card" key={row.slug}>
               <small>
-                {categoryFor(row.category).label} ·{" "}
+                <a href={"/articles/" + row.category}>
+                  {categoryFor(row.category).label}
+                </a>{" "}
+                ·{" "}
                 {formatDate(row.published_at)}
               </small>
               <h2>
