@@ -1,3 +1,4 @@
+import { Assistant } from "../common/assistant/index.jsx";
 import { SiteFooter } from "../common/site-footer/index.jsx";
 import "../common/site-footer/footer.css";
 import { translate, defaultLocale } from "../common/i18n/index.js";
@@ -28,6 +29,7 @@ function RootLayout({ children }) {
       >
         {children}
         <SiteFooter year={new Date().getFullYear()} />
+        <Assistant />
       </body>
     </html>
   );
