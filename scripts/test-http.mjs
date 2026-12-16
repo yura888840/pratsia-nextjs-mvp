@@ -16,6 +16,7 @@ try{
  await run(['tests/http-smoke.mjs']);
  await run(['tests/articles-browser.mjs']);
  await run(['tests/draft-browser.mjs']);
+ await run(['tests/chat-browser.mjs']);
 }finally{
  if(server&&server.exitCode===null){const stopped=new Promise(resolve=>server.once('exit',resolve));server.kill('SIGTERM');await stopped;}
  await rm(dir,{recursive:true,force:true});
