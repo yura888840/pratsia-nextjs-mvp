@@ -1,24 +1,64 @@
 import { translate } from "../../../common/i18n/index.js";
 import { maxMessageLength } from "../../../common/assistant/contract.js";
 
-// Stateless stub. The ID correlates messages within one open window only.
-export async function POST(request) {
-  const invalid = () => Response.json({ error: "invalid_request" }, { status: 400 });
-  if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") {
-    return Response.json({ error: "expected_json" }, { status: 415 });
-  }
-  const body = await request.json().catch(() => null);
-  if (body?.action === "start") {
-    return Response.json({ sessionId: crypto.randomUUID() });
-  }
+const isSessionId = value => typeof value === "string" &&
+  /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(value);
+
+function parsePayload(body) {
+  if (body?.action === "start") return { action: "start" };
   if (
     body?.action !== "message" ||
-    typeof body.sessionId !== "string" ||
-    !/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(body.sessionId) ||
+    !isSessionId(body.sessionId) ||
     typeof body.message !== "string" ||
     !body.message.trim() ||
     body.message.length > maxMessageLength
-  ) return invalid();
+  ) return null;
 
-  return Response.json({ reply: translate("assistant.reply") });
+  return { action: "message", sessionId: body.sessionId, message: body.message };
+}
+
+async function forwardChat(endpoint, payload, signal) {
+  const unavailable = () => Response.json({ error: "chat_unavailable" }, { status: 502 });
+  const timeout = AbortSignal.timeout(14000);
+  try {
+    const url = new URL(endpoint);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+      return unavailable();
+    }
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.any([signal, timeout]),
+    });
+    if (!response.ok) return unavailable();
+
+    const data = await response.json();
+    if (payload.action === "start") {
+      if (!isSessionId(data?.sessionId)) return unavailable();
+      return Response.json({ sessionId: data.sessionId });
+    }
+    if (typeof data?.reply !== "string" || !data.reply.trim()) return unavailable();
+    return Response.json({ reply: data.reply });
+  } catch {
+    if (timeout.aborted) return Response.json({ error: "chat_timeout" }, { status: 504 });
+    return unavailable();
+  }
+}
+
+export async function POST(request) {
+  if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") {
+    return Response.json({ error: "expected_json" }, { status: 415 });
+  }
+  const payload = parsePayload(await request.json().catch(() => null));
+  if (!payload) return Response.json({ error: "invalid_request" }, { status: 400 });
+
+  const endpoint = process.env.NESTJS_CHAT_URL?.trim();
+  if (endpoint) return forwardChat(endpoint, payload, request.signal);
+
+  return payload.action === "start"
+    ? Response.json({ sessionId: crypto.randomUUID() })
+    : Response.json({ reply: translate("assistant.reply") });
 }

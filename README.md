@@ -2,7 +2,7 @@
 
 [Workflow modules and extraction guide](app/README.md)
 
-Один проект **Next.js / React / SQLite**, созданный на основе переданного восстановленного архива. Интерфейс на украинском, оригинальный дизайн сохранён. Отдельного NestJS-сервиса нет. Видеозвонков нет. Деплой не настроен и не выполнялся.
+Один проект **Next.js / React / SQLite**, созданный на основе переданного восстановленного архива. Интерфейс на украинском, оригинальный дизайн сохранён. Чат может подключаться к внешнему NestJS-сервису. Видеозвонков нет. Деплой не настроен и не выполнялся.
 
 ## Что работает
 
@@ -126,3 +126,22 @@ The candidate demo's resume/favorites storage remains local to the browser.
 The full employer dashboard is still paused; successful registration returns to `/` for
 both roles. Live Google consent/token exchange requires real credentials and
 must be checked in the configured environment.
+
+## Чат «Котигорошко»
+
+Задайте полный URL обработчика в `.env` или окружении процесса Next.js и перезапустите сервер.
+
+```dotenv
+NESTJS_CHAT_URL=http://localhost:3001/chat
+```
+
+Адрес должен быть доступен с сервера Next.js. В Docker используйте имя сервиса вместо localhost, если NestJS работает в другом контейнере. Для внешнего сервиса используйте HTTPS. Браузер всегда обращается к `POST /api/chat`. Next.js отправляет JSON на указанный URL без cookies и заголовков авторизации пользователя.
+
+| Событие | Тело POST в NestJS | Ожидаемый JSON |
+| --- | --- | --- |
+| Открытие окна | `{"action":"start"}` | `{"sessionId":"<UUID v4>"}` |
+| Отправка | `{"action":"message","sessionId":"<UUID v4>","message":"Привіт"}` | `{"reply":"Вітаю!"}` |
+
+NestJS выдаёт новый UUID v4 при каждом открытии. При закрытии виджет забывает ID. Срок хранения сессии задаётся на стороне NestJS. Лимит сообщения составляет 2000 символов.
+
+При пустой или отсутствующей переменной работает локальный автоответчик. При ошибке настроенного сервиса Next.js возвращает 502, при превышении 14 секунд — 504. Пользователь может повторить запрос.
