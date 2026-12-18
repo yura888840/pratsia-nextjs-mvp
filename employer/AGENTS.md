@@ -11,8 +11,10 @@
 | Входящие отклики | `employer/server/platform-state.js`, `employer/server/actions.js`. Старая карточка находится в `employer/dashboard/incoming-application-card.jsx` |
 
 - Сохранение черновика в браузере и публикация в SQLite — отдельные операции. Проверяй изоляцию локальных черновиков по пользователю.
-- Для компании используй `GET /api/company` и `POST /api/company` с полями компании без `action`. Для вакансий и откликов используй `GET /api/employer` и команды POST — `publish`, `editJob`, `jobStatus`, `applicationStatus`.
+- Для компании используй `GET /api/company` и `POST /api/company` с полями компании без `action`. Для вакансий и откликов используй `GET /api/employer` и команды POST — `publish`, `editJob`, `jobStatus`, `applicationStatus`, `matchCandidates`.
 - Проверяй владельца вакансии и для изменения статуса отклика. У `applicationStatus` поле `id` относится к отклику. Проверь, что второй работодатель не может изменить чужую запись.
 - Статус вакансии и статус модерации независимы. Создание, правка и повторная активация отправляют вакансию на проверку. Сверь правила с [Admin](../admin/AGENTS.md), публичную видимость и создание отклика — с [Applicant](../applicant/AGENTS.md).
 
 Тесты — `node --test tests/employer-workspace.test.mjs tests/platform-domains.test.mjs`. Для публикации проверь видимость до и после одобрения, а также после закрытия.
+
+Подбор кандидатов — [контракт](../docs/matching.md), `employer/server/matching.js`, `tests/employer-matching.test.mjs`. Сначала проверяй владельца в SQLite. ID вакансии Go определяет сервер. Ключ Go хранится только на шлюзе.

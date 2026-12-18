@@ -71,7 +71,7 @@ const sessions = { candidate: candidate.cookie, employer: owner.cookie, admin: a
 for (const [role, cookie] of Object.entries(sessions)) {
  for (const [allowed, endpoint, actions] of [
    ['candidate', '/api/applicant', ['profile', 'apply', 'favorite', 'saveSearch', 'deleteSearch', 'report']],
-   ['employer', '/api/employer', ['publish', 'editJob', 'jobStatus', 'applicationStatus']],
+   ['employer', '/api/employer', ['publish', 'editJob', 'jobStatus', 'applicationStatus', 'matchCandidates']],
  ]) {
    const denied = role === 'guest' ? 401 : 403;
    const state = await request(endpoint, null, cookie, role === allowed ? 200 : denied);

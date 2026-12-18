@@ -22,14 +22,14 @@ Candidate resume/favorite/application demo state and employer vacancy drafts kee
 
 Move its module and corresponding route group into a new Next.js host. Supply the shared UI and infrastructure dependencies, root layout/global styles, authentication routes and any existing API contracts used by its client. A separate deployment also needs an explicit session and persistence strategy. The combined platform endpoint is the compatibility boundary for existing clients.
 
-The Go candidate-matching service has no client or protocol in this version. An employer-side adapter can consume it when its contract is available. CV sharing, CV moderation and account activation/deactivation also require new product and persistence behavior.
+The [employer matching adapter](../docs/matching.md) calls the Go service through the gateway for mapped vacancies. CV sharing, CV moderation and account activation/deactivation also require new product and persistence behavior.
 
 ## Workflow API contracts
 
 | Endpoint | GET | POST actions |
 | --- | --- | --- |
 | `/api/applicant` | Own profile, favorites, searches and submitted applications | profile, favorite, apply, saveSearch, deleteSearch, report |
-| `/api/employer` | Owned jobs and incoming applications | publish, editJob, jobStatus, applicationStatus |
+| `/api/employer` | Owned jobs and incoming applications | publish, editJob, jobStatus, applicationStatus, matchCandidates |
 | `/api/moderation` | Verified moderator queue | hide, restore, dismiss |
 
 Applicant and employer actions require a session for that workflow. Verified administrators use the moderation workflow independently of their registration account type. Guests can read published vacancies. All public job lists and the job embedded in application history use the explicit field list in `common/contracts/public-job-v1.js`.

@@ -100,8 +100,8 @@ GET /api/jobs?q=Go&remote=1&limit=10
 | GET /api/company | Профиль своей компании в поле `company` | Legacy |
 | POST /api/company | Сохранение полей `name`, `description`, `city`, `website` непосредственно в JSON без `action` | Legacy |
 | GET /api/employer | Собственные вакансии `myJobs` и входящие отклики `incoming` | API |
-| POST /api/employer | Четыре команды из таблицы ниже | API |
-| POST /api/platform | Те же четыре команды через совместимый обработчик | Legacy |
+| POST /api/employer | Пять команд из таблицы ниже | API |
+| POST /api/platform | Те же пять команд через совместимый обработчик | Legacy |
 
 | Значение `action` | Остальные поля JSON | Эффект |
 |---|---|---|
@@ -109,6 +109,7 @@ GET /api/jobs?q=Go&remote=1&limit=10
 | `editJob` | `jobId`, `data` | Изменить свою вакансию и вернуть на модерацию |
 | `jobStatus` | `jobId`, `status` | Закрыть через `closed` или активировать через `active` с повторной модерацией |
 | `applicationStatus` | `id` отклика, `status` | Для отклика на свою вакансию установить `viewed`, `invited` или `rejected` |
+| `matchCandidates` | `jobId`, необязательный `top` (1–1000) | [Подбор кандидатов через API Gateway](matching.md) для собственной вакансии |
 
 Пример тела запроса к `POST /api/employer`.
 
@@ -150,7 +151,7 @@ GET /api/jobs?q=Go&remote=1&limit=10
 | POST /api/auth · logout | Сброс cookie | Да | Да | Да |
 | GET /api/jobs · scope=saved | Пусто | Свои | Пусто | Пусто |
 | GET /api/platform | Публичные | + Анкета и отклики | + Вакансии и входящие | + Пользователь |
-| POST /api/platform | Нет | 6 команд | 4 команды | Нет |
+| POST /api/platform | Нет | 6 команд | 5 команд | Нет |
 | GET, POST /api/applicant | Нет | Да | Нет | Нет |
 | GET, POST /api/employer | Нет | Нет | Да | Нет |
 | GET, POST /api/company | Нет | Нет | Да | Нет |
