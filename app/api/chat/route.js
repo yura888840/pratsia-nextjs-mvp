@@ -1,4 +1,5 @@
-import { gatewayClient } from "../../../core/http/gateway.js";
+import { gatewaySubject } from "../../../core/http/gateway-subject.js";
+import { gatewayClient, rateLimited } from "../../../core/http/gateway.js";
 import { translate } from "../../../common/i18n/index.js";
 import { maxMessageLength } from "../../../common/assistant/contract.js";
 
@@ -27,7 +28,7 @@ export async function POST(request) {
 
   let gateway;
   try {
-    gateway = gatewayClient();
+    gateway = gatewayClient(process.env, gatewaySubject(request));
   } catch {
     return Response.json({ error: "chat_not_configured" }, { status: 503 });
   }
@@ -37,7 +38,8 @@ export async function POST(request) {
       : Response.json({ reply: translate("assistant.reply") });
   }
 
-  const { status, body } = await gateway.post("CHAT_API_ENDPOINT", payload, request.signal);
+  const { status, body, retryAfter } = await gateway.post("CHAT_API_ENDPOINT", payload, request.signal);
+  if (status === 429) return rateLimited(retryAfter);
   if (status === 504) return Response.json({ error: "chat_timeout" }, { status });
   if (status === 200) {
     if (payload.action === "start" && isSessionId(body?.sessionId))

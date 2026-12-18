@@ -1,4 +1,5 @@
-import { gatewayClient } from "../../core/http/gateway.js";
+import { gatewaySubject } from "../../core/http/gateway-subject.js";
+import { gatewayClient, rateLimited } from "../../core/http/gateway.js";
 import { jsonNoStore } from "../../core/http/json.js";
 
 const limit = 64 * 1024;
@@ -30,12 +31,13 @@ export async function POST(request) {
 
   let gateway;
   try {
-    gateway = gatewayClient();
+    gateway = gatewayClient(process.env, gatewaySubject(request));
   } catch {
     return jsonNoStore({ error: "ai_not_configured" }, 503);
   }
   if (!gateway) return jsonNoStore({ error: "ai_not_configured" }, 503);
-  const { status, body } = await gateway.post("AI_ENDPOINT", payload, request.signal);
+  const { status, body, retryAfter } = await gateway.post("AI_ENDPOINT", payload, request.signal);
+  if (status === 429) return rateLimited(retryAfter);
   if (status === 204 || status === 205)
     return new Response(null, { status, headers: { "Cache-Control": "no-store" } });
   return jsonNoStore(body === undefined ? { error: "ai_unavailable" } : body, status);
