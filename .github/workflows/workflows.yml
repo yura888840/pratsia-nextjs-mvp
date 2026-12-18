@@ -13,6 +13,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm --prefix api-gateway test
       - run: npm run test:extraction
       - run: npm run build
       - run: npx playwright-core install --with-deps chromium

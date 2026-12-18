@@ -1,3 +1,4 @@
+import { gatewayEndpoint } from "../../core/http/gateway.js";
 import { canUseEmployerFeatures } from "../access.js";
 import { jsonNoStore } from "../../core/http/json.js";
 
@@ -10,13 +11,9 @@ export async function matchCandidates(user, payload, db, env = process.env) {
   if (!owned) return jsonNoStore({ error: "job_not_found" }, 404);
 
   let endpoint, vacancyId;
-  const token = env.API_GATEWAY_TOKEN?.trim();
   try {
-    if (!token || token.length < 32) throw new Error();
-    const gateway = new URL(env.API_GATEWAY_ORIGIN);
-    if (!["http:", "https:"].includes(gateway.protocol) || gateway.username || gateway.password ||
-        gateway.pathname !== "/" || gateway.search || gateway.hash) throw new Error();
-    endpoint = new URL("/internal/matching/v1/matches", gateway);
+    endpoint = gatewayEndpoint("matchCandidates", env);
+    if (!endpoint) return jsonNoStore({ error: "matching_not_configured" }, 503);
     const mapping = JSON.parse(env.MATCHING_VACANCY_MAP || "{}");
     if (!mapping || typeof mapping !== "object" || Array.isArray(mapping)) throw new Error();
     vacancyId = Object.hasOwn(mapping, jobId) ? mapping[jobId] : undefined;
@@ -28,9 +25,9 @@ export async function matchCandidates(user, payload, db, env = process.env) {
 
   const signal = AbortSignal.timeout(17500);
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetch(endpoint.url, {
       method: "POST", cache: "no-store", redirect: "error", signal,
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      headers: endpoint.headers,
       body: JSON.stringify({ vacancy_id: vacancyId, top }),
     });
     if (!response.ok) {

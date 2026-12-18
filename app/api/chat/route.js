@@ -1,3 +1,4 @@
+import { gatewayEndpoint } from "../../../core/http/gateway.js";
 import { translate } from "../../../common/i18n/index.js";
 import { maxMessageLength } from "../../../common/assistant/contract.js";
 
@@ -17,23 +18,24 @@ function parsePayload(body) {
   return { action: "message", sessionId: body.sessionId, message: body.message };
 }
 
-async function forwardChat(endpoint, payload, signal) {
+async function forwardChat(payload, signal) {
   const unavailable = () => Response.json({ error: "chat_unavailable" }, { status: 502 });
   const timeout = AbortSignal.timeout(14000);
   try {
-    const url = new URL(endpoint);
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
-      return unavailable();
-    }
+    const { url, headers } = gatewayEndpoint("chat");
     const response = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify(payload),
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.any([signal, timeout]),
     });
-    if (!response.ok) return unavailable();
+    if (!response.ok) {
+      await response.body?.cancel();
+      if (response.status === 504) return Response.json({ error: "chat_timeout" }, { status: 504 });
+      return unavailable();
+    }
 
     const data = await response.json();
     if (payload.action === "start") {
@@ -55,8 +57,9 @@ export async function POST(request) {
   const payload = parsePayload(await request.json().catch(() => null));
   if (!payload) return Response.json({ error: "invalid_request" }, { status: 400 });
 
-  const endpoint = process.env.NESTJS_CHAT_URL?.trim();
-  if (endpoint) return forwardChat(endpoint, payload, request.signal);
+  if (process.env.API_GATEWAY_CHAT_URL?.trim()) return forwardChat(payload, request.signal);
+  // A stale deployment must not silently switch a live chat to the demo.
+  if (process.env.NESTJS_CHAT_URL?.trim()) return Response.json({ error: "chat_config_migration_required" }, { status: 503 });
 
   return payload.action === "start"
     ? Response.json({ sessionId: crypto.randomUUID() })
