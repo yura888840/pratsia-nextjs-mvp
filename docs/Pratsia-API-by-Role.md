@@ -180,3 +180,7 @@ GET /api/jobs?q=Go&remote=1&limit=10
 | Работодатель | `app/(employer)/api/`, `employer/server/actions.js`, `employer/server/job-schema.js`, `employer/server/vacancy-repository.js`, `employer/server/company.js` |
 | Администратор | `app/(admin)/api/`, `admin/server/moderation.js`, `admin/server/articles.js` |
 | Локальное состояние и старый UI | `applicant/components/context.jsx`, `applicant/components/workspace.jsx`, `employer/repositories/drafts.js`, `app/_platform/use-platform-controller.js`, `app/README.md` |
+
+## 10. Лимиты внешних сервисов
+
+При включённом [лимитере Redis](../api-gateway/README.md) клиент получает HTTP 429 и Retry-After в секундах для чата, /ai и matchCandidates. Ветка работодателя учитывает ID проверенного владельца. Для гостей по умолчанию используется общий счётчик, а при TRUST_PROXY_REAL_IP=1 — адрес, установленный доверенным прокси. Отказ настроенного Redis даёт 503.

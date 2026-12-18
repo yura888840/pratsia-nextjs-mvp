@@ -1,4 +1,4 @@
-import { gatewayClient } from "../../core/http/gateway.js";
+import { gatewayClient, rateLimited } from "../../core/http/gateway.js";
 import { canUseEmployerFeatures } from "../access.js";
 import { jsonNoStore } from "../../core/http/json.js";
 
@@ -12,7 +12,7 @@ export async function matchCandidates(user, payload, db, env = process.env) {
 
   let gateway, vacancyId;
   try {
-    gateway = gatewayClient(env);
+    gateway = gatewayClient(env, "user:" + user.userId);
     if (!gateway) return jsonNoStore({ error: "matching_not_configured" }, 503);
     const mapping = JSON.parse(env.MATCHING_VACANCY_MAP || "{}");
     if (!mapping || typeof mapping !== "object" || Array.isArray(mapping)) throw new Error();
@@ -23,7 +23,8 @@ export async function matchCandidates(user, payload, db, env = process.env) {
     return jsonNoStore({ error: "matching_not_configured" }, 503);
   }
 
-  const { status, body } = await gateway.post("MATCHING_ENDPOINT", { vacancy_id: vacancyId, top });
+  const { status, body, retryAfter } = await gateway.post("MATCHING_ENDPOINT", { vacancy_id: vacancyId, top });
+  if (status === 429) return rateLimited(retryAfter);
   if (status === 404) return jsonNoStore({ error: "vacancy_not_synced" }, 409);
   if (status !== 200)
     return jsonNoStore({ error: "matching_unavailable" }, [503, 504].includes(status) ? status : 502);
