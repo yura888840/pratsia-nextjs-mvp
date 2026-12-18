@@ -2,17 +2,19 @@
 
 Самостоятельный HTTP-сервис внутри репозитория фронтенда. Node.js от 22.16, без внешних пакетов. Запускается отдельным процессом. В браузере сохраняются относительные пути Next.js.
 
-| Вход Next.js | Переменная Next.js | Вход шлюза | Переменная шлюза | Пример назначения |
-|---|---|---|---|---|
-| POST /api/chat | API_GATEWAY_CHAT_URL | POST /chat | NESTJS_CHAT_URL | http://127.0.0.1:3001/chat |
-| POST /api/employer, action=matchCandidates | API_GATEWAY_MATCHING_URL | POST /internal/matching/v1/matches | GO_MATCHING_URL | http://127.0.0.1:8081/api/v1/matches |
+Next.js знает один адрес шлюза. [Настройка подключения](../core/http/gateway-config.js) читает API_GATEWAY_ORIGIN и API_GATEWAY_TOKEN один раз при создании клиента. [Клиент](../core/http/gateway.js) отправляет JSON по имени операции, например `await gateway.post("chat", payload)`. Адреса сервисов, их ключи, лимиты и тайм-ауты задаёт [таблица маршрутов шлюза](src/config.js).
 
-В [клиенте Next.js](../core/http/gateway.js) указан список операций. В [конфигурации шлюза](src/config.js) задано соответствие входных путей и полных URL внешних сервисов. Адрес назначения нельзя передать в теле или query. Остальные API обрабатывает сам Next.js. Веб-сервер направляет публичный /api/* в Next.js. Не публикуй внутренние маршруты шлюза.
+| Вход Next.js | Операция | Вход шлюза | Цель в api-gateway/.env |
+|---|---|---|---|
+| POST /api/chat | chat | POST /chat | NESTJS_CHAT_URL=http://127.0.0.1:3001/chat |
+| POST /api/employer, action=matchCandidates | matchCandidates | POST /matchCandidates | GO_MATCHING_URL=http://127.0.0.1:8081/api/v1/matches |
+
+Чтобы изменить сервер или путь назначения, поменяй URL в api-gateway/.env и перезапусти только шлюз. Для миграции старых клиентов сохранён алиас POST /internal/matching/v1/matches. Публичный /api/* направляй в Next.js. Не публикуй внутренние маршруты шлюза.
 
 ## Запуск локально
 
 1. Создай общий секрет командой `openssl rand -hex 32`. Используй его в обоих процессах в API_GATEWAY_TOKEN. Храни секрет на сервере.
-2. В корневом .env Next.js установи параметры из первого блока. Удали устаревшие NESTJS_CHAT_URL и API_GATEWAY_ORIGIN из окружения Next.js.
+2. В корневом .env Next.js установи параметры из первого блока. Удали устаревшие NESTJS_CHAT_URL, API_GATEWAY_CHAT_URL и API_GATEWAY_MATCHING_URL из окружения Next.js.
 3. Скопируй api-gateway/.env.example в api-gateway/.env и заполни второй блок. Для одного чата оставь GO_MATCHING_URL и GO_MATCHING_API_KEY пустыми.
 4. Из корня запусти `npm --prefix api-gateway run dev` и в другом терминале `npm run dev`. Запусти NestJS на порту 3001. Для каждого изменения окружения перезапускай соответствующий процесс.
 
@@ -20,8 +22,7 @@
 
 ```dotenv
 API_GATEWAY_TOKEN=<общий секрет>
-API_GATEWAY_CHAT_URL=http://127.0.0.1:8080/chat
-API_GATEWAY_MATCHING_URL=http://127.0.0.1:8080/internal/matching/v1/matches
+API_GATEWAY_ORIGIN=http://127.0.0.1:8080
 MATCHING_VACANCY_MAP={}
 ```
 
@@ -36,7 +37,7 @@ GO_MATCHING_URL=
 GO_MATCHING_API_KEY=
 ```
 
-Для Go задай обе переменные и [сопоставление вакансий](../docs/matching.md). Для отключения чата оставь API_GATEWAY_CHAT_URL в Next.js пустым и убери старую настройку NESTJS_CHAT_URL из Next.js. Тогда виджет работает в деморежиме. При ошибке настроенного маршрута приложение сообщает об ошибке.
+Для Go задай обе переменные и [сопоставление вакансий](../docs/matching.md). Если API_GATEWAY_ORIGIN пуст и старые URL удалены, чат работает в деморежиме, подбор кандидатов отключён. Если шлюз настроен, отключённый маршрут возвращает 503. Локальной подмены ответа при ошибке нет.
 
 ## Проверка
 

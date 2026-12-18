@@ -6,7 +6,7 @@ import { config } from "../src/config.js";
 import { gateway } from "../src/gateway.js";
 
 const token = "t".repeat(32);
-const matching = "/internal/matching/v1/matches";
+const matching = "/matchCandidates";
 
 async function setup(t, overrides = {}) {
     async function listen(server) {

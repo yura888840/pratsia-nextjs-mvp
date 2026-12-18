@@ -13,7 +13,7 @@
 
 - Для входа, регистрации и выхода используй команды `login`, `register`, `logout` на `POST /api/auth`. Проверяй регистрацию обеих ролей. Восстановление пароля имеет отдельный API. Перед правкой формы проверь, подключена ли она к странице.
 - При отказе 403 проверь Origin и роль отдельно. Не ослабляй серверные проверки ради клиентской формы.
-- Для чата используй `POST /api/chat` с командами `start` и `message`. Сессия чата независима от аккаунта. Проверяй локальный автоответ и цепочку `API_GATEWAY_CHAT_URL` → [шлюз](../api-gateway/README.md) → `NESTJS_CHAT_URL`. Указывай URL NestJS только в окружении шлюза.
+- Для чата используй `POST /api/chat` с командами `start` и `message`. Сессия чата независима от аккаунта. Проверяй локальный автоответ и цепочку `API_GATEWAY_ORIGIN` → [шлюз](../api-gateway/README.md) → `NESTJS_CHAT_URL`. Указывай URL NestJS только в окружении шлюза.
 - Публичный поиск принадлежит [модулю соискателя](../applicant/AGENTS.md). Запись статей принадлежит [администратору](../admin/AGENTS.md).
 
 Тесты по задаче — `node --test tests/auth.test.mjs tests/auth-redirect.test.mjs tests/google-auth.test.mjs`, `node --test tests/chat.test.mjs` или `node --test tests/i18n.test.mjs`.

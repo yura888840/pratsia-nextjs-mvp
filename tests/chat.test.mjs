@@ -8,7 +8,7 @@ import { gateway } from "../api-gateway/src/gateway.js";
 import { config } from "../api-gateway/src/config.js";
 
 const token = "t".repeat(32);
-const saved = new Map(["NESTJS_CHAT_URL", "API_GATEWAY_CHAT_URL", "API_GATEWAY_TOKEN"].map(k => [k, process.env[k]]));
+const saved = new Map(["NESTJS_CHAT_URL", "API_GATEWAY_ORIGIN", "API_GATEWAY_TOKEN"].map(k => [k, process.env[k]]));
 beforeEach(() => {
   for (const key of saved.keys()) delete process.env[key];
   process.env.API_GATEWAY_TOKEN = token;
@@ -70,7 +70,7 @@ test("configured chat forwards both actions and filters extra fields", async t =
   proxy.listen(0, "127.0.0.1");
   await once(proxy, "listening");
   t.after(() => proxy.close());
-  process.env.API_GATEWAY_CHAT_URL = "http://127.0.0.1:" + proxy.address().port + "/chat";
+  process.env.API_GATEWAY_ORIGIN = "http://127.0.0.1:" + proxy.address().port;
 
   assert.equal((await post({ action: "message" })).status, 400);
   const started = await post({ action: "start", extra: true });
@@ -84,7 +84,7 @@ test("configured chat forwards both actions and filters extra fields", async t =
 });
 
 test("configured chat never substitutes a stub for upstream errors", async t => {
-  process.env.API_GATEWAY_CHAT_URL = "https://gateway.example.invalid/chat";
+  process.env.API_GATEWAY_ORIGIN = "https://gateway.example.invalid";
   const fetchMock = t.mock.method(globalThis, "fetch", async () => new Response("private", { status: 500 }));
   const start = () => post({ action: "start" });
   assert.equal((await start()).status, 502);
@@ -95,17 +95,17 @@ test("configured chat never substitutes a stub for upstream errors", async t => 
 });
 
 test("an obsolete NestJS URL cannot bypass the gateway", async t => {
-  process.env.NESTJS_CHAT_URL = "https://old.invalid/chat";
+  process.env.NESTJS_CHAT_URL = "https://old.invalid";
   const spy = t.mock.method(globalThis, "fetch", async () => Response.json({}));
   assert.equal((await post({ action: "start" })).status, 503);
   assert.equal(spy.mock.callCount(), 0);
 });
 
 test("configured chat requires credentials and propagates gateway timeouts", async t => {
-  process.env.API_GATEWAY_CHAT_URL = "http://localhost:8080/chat";
+  process.env.API_GATEWAY_ORIGIN = "http://localhost:8080";
   const spy = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 504 }));
   assert.equal((await post({ action: "start" })).status, 504);
   delete process.env.API_GATEWAY_TOKEN;
-  assert.equal((await post({ action: "start" })).status, 502);
+  assert.equal((await post({ action: "start" })).status, 503);
   assert.equal(spy.mock.callCount(), 1);
 });

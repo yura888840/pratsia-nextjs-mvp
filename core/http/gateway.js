@@ -1,17 +1,31 @@
-// Next.js server configuration. Only these operations can leave the application.
-export function gatewayEndpoint(operation, env = process.env) {
-  const endpoints = {
-    chat: env.API_GATEWAY_CHAT_URL,
-    matchCandidates: env.API_GATEWAY_MATCHING_URL,
+import { gatewayConfig } from "./gateway-config.js";
+
+// The operation is a logical name, never a URL supplied by the browser.
+export function gatewayClient(env = process.env) {
+  const config = gatewayConfig(env);
+  if (!config) return null;
+  return {
+    async post(operation, payload, signal) {
+      if (typeof operation !== "string" || !/^[a-zA-Z][a-zA-Z0-9_-]*$/.test(operation))
+        throw new Error("Invalid gateway operation");
+      const timeout = AbortSignal.timeout(20000);
+      try {
+        const response = await fetch(new URL("/" + operation, config.origin), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + config.token },
+          body: JSON.stringify(payload),
+          cache: "no-store",
+          redirect: "error",
+          signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+        });
+        if (!response.ok) {
+          await response.body?.cancel();
+          return { status: response.status };
+        }
+        return { status: 200, body: await response.json() };
+      } catch {
+        return { status: timeout.aborted ? 504 : 502 };
+      }
+    },
   };
-  if (!Object.hasOwn(endpoints, operation)) throw new Error("Unknown gateway operation");
-  const value = endpoints[operation]?.trim();
-  if (!value) return null;
-  const url = new URL(value);
-  const token = env.API_GATEWAY_TOKEN?.trim();
-  if (!token || token.length < 32 || !["http:", "https:"].includes(url.protocol) ||
-      url.username || url.password || url.search || url.hash || url.pathname === "/" ||
-      url.origin === env.PRATSIA_ORIGIN)
-    throw new Error("Invalid gateway configuration");
-  return { url, headers: { "Content-Type": "application/json", Authorization: "Bearer " + token } };
 }

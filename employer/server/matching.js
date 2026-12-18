@@ -1,4 +1,4 @@
-import { gatewayEndpoint } from "../../core/http/gateway.js";
+import { gatewayClient } from "../../core/http/gateway.js";
 import { canUseEmployerFeatures } from "../access.js";
 import { jsonNoStore } from "../../core/http/json.js";
 
@@ -10,10 +10,10 @@ export async function matchCandidates(user, payload, db, env = process.env) {
   const owned = db.prepare("SELECT id FROM jobs WHERE id=? AND owner_id=?").get(jobId, user.userId);
   if (!owned) return jsonNoStore({ error: "job_not_found" }, 404);
 
-  let endpoint, vacancyId;
+  let gateway, vacancyId;
   try {
-    endpoint = gatewayEndpoint("matchCandidates", env);
-    if (!endpoint) return jsonNoStore({ error: "matching_not_configured" }, 503);
+    gateway = gatewayClient(env);
+    if (!gateway) return jsonNoStore({ error: "matching_not_configured" }, 503);
     const mapping = JSON.parse(env.MATCHING_VACANCY_MAP || "{}");
     if (!mapping || typeof mapping !== "object" || Array.isArray(mapping)) throw new Error();
     vacancyId = Object.hasOwn(mapping, jobId) ? mapping[jobId] : undefined;
@@ -23,28 +23,17 @@ export async function matchCandidates(user, payload, db, env = process.env) {
     return jsonNoStore({ error: "matching_not_configured" }, 503);
   }
 
-  const signal = AbortSignal.timeout(17500);
-  try {
-    const response = await fetch(endpoint.url, {
-      method: "POST", cache: "no-store", redirect: "error", signal,
-      headers: endpoint.headers,
-      body: JSON.stringify({ vacancy_id: vacancyId, top }),
-    });
-    if (!response.ok) {
-      await response.body?.cancel();
-      if (response.status === 404) return jsonNoStore({ error: "vacancy_not_synced" }, 409);
-      const status = [503, 504].includes(response.status) ? response.status : 502;
-      return jsonNoStore({ error: "matching_unavailable" }, status);
-    }
-    const { data } = await response.json();
-    const matches = data.matches === null ? [] : data.matches;
-    if (data.vacancy_id !== vacancyId || !Number.isSafeInteger(data.evaluated) || data.evaluated < 0 ||
-        !Array.isArray(matches) || matches.length > top || !matches.every(m =>
-          Number.isSafeInteger(m.CVID) && m.CVID > 0 && Number.isInteger(m.Score) && m.Score >= 0 && m.Score <= 100))
-      throw new Error();
-    return jsonNoStore({ jobId, evaluated: data.evaluated,
-      matches: matches.map(({ CVID, Score }) => ({ cvId: CVID, score: Score })) });
-  } catch {
-    return jsonNoStore({ error: "matching_unavailable" }, signal.aborted ? 504 : 502);
-  }
+  const { status, body } = await gateway.post("matchCandidates", { vacancy_id: vacancyId, top });
+  if (status === 404) return jsonNoStore({ error: "vacancy_not_synced" }, 409);
+  if (status !== 200)
+    return jsonNoStore({ error: "matching_unavailable" }, [503, 504].includes(status) ? status : 502);
+
+  const data = body?.data;
+  const matches = data?.matches === null ? [] : data?.matches;
+  if (data?.vacancy_id !== vacancyId || !Number.isSafeInteger(data.evaluated) || data.evaluated < 0 ||
+      !Array.isArray(matches) || matches.length > top || !matches.every(m =>
+        Number.isSafeInteger(m?.CVID) && m.CVID > 0 && Number.isInteger(m.Score) && m.Score >= 0 && m.Score <= 100))
+    return jsonNoStore({ error: "matching_unavailable" }, 502);
+  return jsonNoStore({ jobId, evaluated: data.evaluated,
+    matches: matches.map(({ CVID, Score }) => ({ cvId: CVID, score: Score })) });
 }

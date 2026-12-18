@@ -19,8 +19,10 @@ export function config(env = process.env) {
 
     const routes = new Map([
         ["/chat", { service: "chat", target: target("NESTJS_CHAT_URL"), timeout: 13000, limit: 32768 }],
-        ["/internal/matching/v1/matches", { service: "matching", target: target("GO_MATCHING_URL"), timeout: 15000, limit: 1024, key }],
+        ["/matchCandidates", { service: "matching", target: target("GO_MATCHING_URL"), timeout: 15000, limit: 1024, key }],
     ]);
+    // Keep previously deployed callers working during migration.
+    routes.set("/internal/matching/v1/matches", routes.get("/matchCandidates"));
     if (![...routes.values()].some(route => route.target)) throw new Error("Configure at least one endpoint");
     return { token, routes, port, host: env.HOST ?? "127.0.0.1" };
 }
