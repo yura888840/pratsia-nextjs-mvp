@@ -24,7 +24,7 @@ test("matching requires employer ownership, a configured gateway and a known map
   assert.equal((await matchCandidates(owner, input, db, {})).status, 503);
   assert.equal((await matchCandidates(owner, { ...input, top: 1001 }, db, {})).status, 400);
   assert.equal((await matchCandidates(owner, input, db, {
-    ...env, API_GATEWAY_ORIGIN: "http://localhost", MATCHING_VACANCY_MAP: "{}",
+    ...env, API_GATEWAY: "http://localhost", MATCHING_VACANCY_MAP: "{}",
   })).status, 409);
 });
 
@@ -42,9 +42,9 @@ test("matching uses server mapping and projects only CV IDs and scores", async t
   await once(server, "listening");
   t.after(() => { server.close(); server.closeAllConnections(); });
   const result = await matchCandidates(owner, input, db, {
-    ...env, API_GATEWAY_ORIGIN: "http://127.0.0.1:" + server.address().port,
+    ...env, API_GATEWAY: "http://127.0.0.1:" + server.address().port,
   });
-  assert.deepEqual(seen, [["/matchCandidates", "Bearer " + env.API_GATEWAY_TOKEN,
+  assert.deepEqual(seen, [["/matching", "Bearer " + env.API_GATEWAY_TOKEN,
     { vacancy_id: 42, top: 2 }]]);
   assert.deepEqual(await result.json(), { jobId: "local-job", evaluated: 5, matches: [{ cvId: 7, score: 95 }] });
 });

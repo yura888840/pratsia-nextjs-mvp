@@ -37,7 +37,7 @@ export async function POST(request) {
       : Response.json({ reply: translate("assistant.reply") });
   }
 
-  const { status, body } = await gateway.post("chat", payload, request.signal);
+  const { status, body } = await gateway.post("CHAT_API_ENDPOINT", payload, request.signal);
   if (status === 504) return Response.json({ error: "chat_timeout" }, { status });
   if (status === 200) {
     if (payload.action === "start" && isSessionId(body?.sessionId))

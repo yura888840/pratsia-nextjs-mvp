@@ -6,7 +6,7 @@ import { config } from "../src/config.js";
 import { gateway } from "../src/gateway.js";
 
 const token = "t".repeat(32);
-const matching = "/matchCandidates";
+const matching = "/matching";
 
 async function setup(t, overrides = {}) {
     async function listen(server) {
@@ -63,8 +63,9 @@ test("no catch-all proxy, credentials and limits checked before forwarding", asy
     for (const path of ["/api/jobs", "/api/chat", "/chat?url=other"]) {
         assert.equal((await post(path, {})).status, 404);
     }
-    for (const path of [matching, "/chat"]) assert.equal((await post(path, {}, "bad")).status, 401);
+    for (const path of [matching, "/chat", "/ai"]) assert.equal((await post(path, {}, "bad")).status, 401);
     assert.equal((await post(matching, { vacancy_id: -1 })).status, 400);
+    assert.equal((await post("/ai", {})).status, 503);
     assert.equal((await post("/chat", { action: "wrong" })).status, 400);
     assert.equal((await post("/chat", { message: "x".repeat(33000) })).status, 413);
     assert.equal(calls.length, 0);

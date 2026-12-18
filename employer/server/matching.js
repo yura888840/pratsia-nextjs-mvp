@@ -23,7 +23,7 @@ export async function matchCandidates(user, payload, db, env = process.env) {
     return jsonNoStore({ error: "matching_not_configured" }, 503);
   }
 
-  const { status, body } = await gateway.post("matchCandidates", { vacancy_id: vacancyId, top });
+  const { status, body } = await gateway.post("MATCHING_ENDPOINT", { vacancy_id: vacancyId, top });
   if (status === 404) return jsonNoStore({ error: "vacancy_not_synced" }, 409);
   if (status !== 200)
     return jsonNoStore({ error: "matching_unavailable" }, [503, 504].includes(status) ? status : 502);

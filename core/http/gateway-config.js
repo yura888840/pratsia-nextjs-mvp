@@ -1,10 +1,11 @@
-// One server-only origin for every operation. Routing belongs to api-gateway.
+import templates from "./proxy.json" with { type: "json" };
+
+// Only trusted templates can choose a path. No URL from the request is resolved here.
 export function gatewayConfig(env = process.env) {
-  const value = env.API_GATEWAY_ORIGIN?.trim();
+  const value = (env.API_GATEWAY ?? env.API_GATEWAY_ORIGIN)?.trim();
   if (!value) {
-    // Don't silently replace an existing live integration with the demo on upgrade.
     if ([env.NESTJS_CHAT_URL, env.API_GATEWAY_CHAT_URL, env.API_GATEWAY_MATCHING_URL]
-      .some(old => old?.trim())) throw new Error("Set API_GATEWAY_ORIGIN");
+      .some(old => old?.trim())) throw new Error("Set API_GATEWAY");
     return null;
   }
   const url = new URL(value);
@@ -13,5 +14,12 @@ export function gatewayConfig(env = process.env) {
       url.username || url.password || url.search || url.hash || url.pathname !== "/" ||
       (env.PRATSIA_ORIGIN && url.origin === new URL(env.PRATSIA_ORIGIN).origin))
     throw new Error("Invalid gateway configuration");
-  return { origin: url.origin, token };
+
+  const endpoints = new Map();
+  for (const [name, template] of Object.entries(templates)) {
+    if (!/^\{API_GATEWAY\}(\/[a-zA-Z0-9_-]+)+$/.test(template))
+      throw new Error("Invalid gateway template: " + name);
+    endpoints.set(name, new URL(template.replace("{API_GATEWAY}", url.origin)));
+  }
+  return { endpoints, token };
 }

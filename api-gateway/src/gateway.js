@@ -68,11 +68,11 @@ export function gateway(cfg, log = console.log) {
                 res.setHeader("connection", "close");
                 return send(413, { error: "body_too_large" });
             }
-            payload = project(body, route.service === "matching");
+            payload = route.service === "ai" ? body : project(body, route.service === "matching");
         } catch {
             return send(400, { error: "invalid_json" });
         }
-        if (!payload) return send(400, { error: "invalid_request" });
+        if (route.service !== "ai" && !payload) return send(400, { error: "invalid_request" });
 
         const timeout = AbortSignal.timeout(route.timeout);
         const disconnected = new AbortController();
@@ -84,6 +84,14 @@ export function gateway(cfg, log = console.log) {
                 method: "POST", headers, body: JSON.stringify(payload), redirect: "error",
                 signal: AbortSignal.any([timeout, disconnected.signal]),
             });
+            if (route.service === "ai") {
+                if (response.status === 204 || response.status === 205) {
+                    res.writeHead(response.status);
+                    return res.end();
+                }
+                // The AI endpoint owns its JSON schema. Do not copy upstream headers.
+                return send(response.status, await response.json());
+            }
             if (!response.ok) {
                 await response.body?.cancel();
                 const status = route.service === "matching" && response.status === 404 ? 404 : response.status === 504 ? 504 : 502;

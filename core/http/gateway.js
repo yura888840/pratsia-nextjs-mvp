@@ -1,16 +1,15 @@
 import { gatewayConfig } from "./gateway-config.js";
 
-// The operation is a logical name, never a URL supplied by the browser.
 export function gatewayClient(env = process.env) {
   const config = gatewayConfig(env);
   if (!config) return null;
   return {
-    async post(operation, payload, signal) {
-      if (typeof operation !== "string" || !/^[a-zA-Z][a-zA-Z0-9_-]*$/.test(operation))
-        throw new Error("Invalid gateway operation");
+    async post(endpoint, payload, signal) {
+      const url = config.endpoints.get(endpoint);
+      if (!url) throw new Error("Unknown gateway endpoint");
       const timeout = AbortSignal.timeout(20000);
       try {
-        const response = await fetch(new URL("/" + operation, config.origin), {
+        const response = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + config.token },
           body: JSON.stringify(payload),
@@ -18,11 +17,9 @@ export function gatewayClient(env = process.env) {
           redirect: "error",
           signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
         });
-        if (!response.ok) {
-          await response.body?.cancel();
-          return { status: response.status };
-        }
-        return { status: 200, body: await response.json() };
+        if (response.status === 204 || response.status === 205) return { status: response.status };
+        const body = response.ok ? await response.json() : await response.json().catch(() => undefined);
+        return { status: response.status, body };
       } catch {
         return { status: timeout.aborted ? 504 : 502 };
       }

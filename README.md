@@ -127,13 +127,23 @@ The full employer dashboard is still paused; successful registration returns to 
 both roles. Live Google consent/token exchange requires real credentials and
 must be checked in the configured environment.
 
+## Проксирование через api.pratsia.com.ua
+
+В окружении Next.js задай `API_GATEWAY=https://api.pratsia.com.ua` и серверный `API_GATEWAY_TOKEN`. Список путей приложения находится в [proxy.json](core/http/proxy.json). Конечные хосты выбирает [API Gateway](api-gateway/README.md). Публичные запросы остаются на домене сайта.
+
+| Вызов Next.js | Ключ proxy.json | Путь шлюза |
+|---|---|---|
+| POST /api/chat | CHAT_API_ENDPOINT | /chat |
+| POST /api/employer, action=matchCandidates | MATCHING_ENDPOINT | /matching |
+| POST /ai | AI_ENDPOINT | /ai |
+
 ## Чат «Котигорошко»
 
-Браузер вызывает `POST /api/chat`. Обработчик Next.js валидирует запрос и вызывает `gateway.post("chat", payload)` через [единое подключение](core/http/gateway-config.js). Отдельный проект [api-gateway](api-gateway/README.md) принимает `POST /chat` и обращается к NestJS. Остальные локальные обработчики Next.js продолжают работать напрямую.
+Браузер вызывает `POST /api/chat`. Обработчик Next.js валидирует запрос и вызывает `gateway.post("CHAT_API_ENDPOINT", payload)` через [единое подключение](core/http/gateway-config.js). Отдельный проект [api-gateway](api-gateway/README.md) принимает `POST /chat` и обращается к NestJS. Остальные локальные обработчики Next.js продолжают работать напрямую.
 
 | Процесс | Файл | Настройка |
 |---|---|---|
-| Next.js | `.env` | `API_GATEWAY_ORIGIN=http://127.0.0.1:8080` |
+| Next.js | `.env` | `API_GATEWAY=https://api.pratsia.com.ua` |
 | Gateway | `api-gateway/.env` | `NESTJS_CHAT_URL=http://127.0.0.1:3001/chat` |
 
 Задай одинаковый секрет `API_GATEWAY_TOKEN` в обоих процессах. Перенеси старую настройку `NESTJS_CHAT_URL` из Next.js в окружение шлюза. Запуск и конфигурация Go описаны в [инструкции шлюза](api-gateway/README.md).
