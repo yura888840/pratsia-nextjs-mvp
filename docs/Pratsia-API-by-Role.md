@@ -1,8 +1,8 @@
 # Pratsia — карта HTTP API по ролям
 
 **Статус** — согласовано · 18 декабря 2026 г.
-**Исходный код** — [yura888840/pratsia-nextjs-mvp, main на момент анализа](https://github.com/yura888840/pratsia-nextjs-mvp/tree/ca12b23fd3276e38dc5d31d513c52c9d5bd58d75).
-**Объём** — 12 путей, 17 явно реализованных сочетаний HTTP-метода и пути. Статический анализ Next.js Route Handlers и подключённых страниц. Запросы к production не выполнялись.
+**Базовый срез до добавления шлюза и /ai** — [yura888840/pratsia-nextjs-mvp, main на момент анализа](https://github.com/yura888840/pratsia-nextjs-mvp/tree/ca12b23fd3276e38dc5d31d513c52c9d5bd58d75).
+**Объём** — 13 путей, 18 явно реализованных сочетаний HTTP-метода и пути. Статический анализ Next.js Route Handlers и подключённых страниц. Запросы к production не выполнялись.
 
 ## 1. Дерево доступа
 
@@ -40,6 +40,7 @@ flowchart TD
 | POST /api/auth/google | Форма с `accountType` и необязательным `returnTo` | Начинает OAuth, перенаправляет браузер в Google | OAuth |
 | GET /api/auth/google/callback | `state`, `code` либо ошибка провайдера | Обрабатывает возврат браузера. Нужен контекст начатого OAuth-потока | OAuth |
 | GET /api/jobs | Публичные фильтры | Возвращает `jobs`, `total`, `nextCursor` | Legacy |
+| POST /ai | JSON до 64 КиБ | Передаёт JSON через AI_ENDPOINT в выделенный [AI-сервис](../api-gateway/README.md) | API |
 | POST /api/chat | `start` | Возвращает `sessionId` в формате UUID v4 | UI |
 | POST /api/chat | `message` | Принимает `sessionId` и непустой `message` до 2000 символов. Возвращает `reply` | UI |
 | GET /api/platform | Сессия необязательна | Возвращает до 16 публичных вакансий и сведения о пользователе при наличии сессии. Состав личных данных зависит от роли | Legacy |
@@ -54,7 +55,7 @@ GET /api/jobs?q=Go&remote=1&limit=10
 
 ### 2.2. Чат
 
-Браузер отправляет JSON на `POST /api/chat`. При заданном `NESTJS_CHAT_URL` Next.js пересылает запрос на этот полный URL. Без настройки сервер локально создаёт идентификатор или возвращает автоответ. Сессия чата отделена от сессии аккаунта. Тайм-аут внешнего запроса — 14 секунд. Ошибки внешнего сервиса — `502` или `504`.
+Браузер отправляет JSON на `POST /api/chat`. При заданном `API_GATEWAY` Next.js отправляет запрос на `POST /chat` в [отдельном шлюзе](../api-gateway/README.md). Только шлюз использует `NESTJS_CHAT_URL` для обращения к NestJS. Без настройки сервер локально создаёт идентификатор или возвращает автоответ. Сессия чата отделена от сессии аккаунта. Тайм-аут внешнего запроса — 13 секунд на шлюзе, 20 секунд на клиенте Next.js. Ошибки внешнего сервиса — `502` или `504`.
 
 ## 3. Common — после входа
 
@@ -100,8 +101,8 @@ GET /api/jobs?q=Go&remote=1&limit=10
 | GET /api/company | Профиль своей компании в поле `company` | Legacy |
 | POST /api/company | Сохранение полей `name`, `description`, `city`, `website` непосредственно в JSON без `action` | Legacy |
 | GET /api/employer | Собственные вакансии `myJobs` и входящие отклики `incoming` | API |
-| POST /api/employer | Четыре команды из таблицы ниже | API |
-| POST /api/platform | Те же четыре команды через совместимый обработчик | Legacy |
+| POST /api/employer | Пять команд из таблицы ниже | API |
+| POST /api/platform | Те же пять команд через совместимый обработчик | Legacy |
 
 | Значение `action` | Остальные поля JSON | Эффект |
 |---|---|---|
@@ -109,6 +110,7 @@ GET /api/jobs?q=Go&remote=1&limit=10
 | `editJob` | `jobId`, `data` | Изменить свою вакансию и вернуть на модерацию |
 | `jobStatus` | `jobId`, `status` | Закрыть через `closed` или активировать через `active` с повторной модерацией |
 | `applicationStatus` | `id` отклика, `status` | Для отклика на свою вакансию установить `viewed`, `invited` или `rejected` |
+| `matchCandidates` | `jobId`, необязательный `top` (1–1000) | [Подбор кандидатов через API Gateway](matching.md) для собственной вакансии |
 
 Пример тела запроса к `POST /api/employer`.
 
@@ -150,7 +152,7 @@ GET /api/jobs?q=Go&remote=1&limit=10
 | POST /api/auth · logout | Сброс cookie | Да | Да | Да |
 | GET /api/jobs · scope=saved | Пусто | Свои | Пусто | Пусто |
 | GET /api/platform | Публичные | + Анкета и отклики | + Вакансии и входящие | + Пользователь |
-| POST /api/platform | Нет | 6 команд | 4 команды | Нет |
+| POST /api/platform | Нет | 6 команд | 5 команд | Нет |
 | GET, POST /api/applicant | Нет | Да | Нет | Нет |
 | GET, POST /api/employer | Нет | Нет | Да | Нет |
 | GET, POST /api/company | Нет | Нет | Да | Нет |

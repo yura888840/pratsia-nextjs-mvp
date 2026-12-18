@@ -1,0 +1,5 @@
+{
+  "CHAT_API_ENDPOINT": "{API_GATEWAY}/chat",
+  "MATCHING_ENDPOINT": "{API_GATEWAY}/matching",
+  "AI_ENDPOINT": "{API_GATEWAY}/ai"
+}

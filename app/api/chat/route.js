@@ -1,3 +1,4 @@
+import { gatewayClient } from "../../../core/http/gateway.js";
 import { translate } from "../../../common/i18n/index.js";
 import { maxMessageLength } from "../../../common/assistant/contract.js";
 
@@ -17,37 +18,6 @@ function parsePayload(body) {
   return { action: "message", sessionId: body.sessionId, message: body.message };
 }
 
-async function forwardChat(endpoint, payload, signal) {
-  const unavailable = () => Response.json({ error: "chat_unavailable" }, { status: 502 });
-  const timeout = AbortSignal.timeout(14000);
-  try {
-    const url = new URL(endpoint);
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
-      return unavailable();
-    }
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      cache: "no-store",
-      redirect: "error",
-      signal: AbortSignal.any([signal, timeout]),
-    });
-    if (!response.ok) return unavailable();
-
-    const data = await response.json();
-    if (payload.action === "start") {
-      if (!isSessionId(data?.sessionId)) return unavailable();
-      return Response.json({ sessionId: data.sessionId });
-    }
-    if (typeof data?.reply !== "string" || !data.reply.trim()) return unavailable();
-    return Response.json({ reply: data.reply });
-  } catch {
-    if (timeout.aborted) return Response.json({ error: "chat_timeout" }, { status: 504 });
-    return unavailable();
-  }
-}
-
 export async function POST(request) {
   if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") {
     return Response.json({ error: "expected_json" }, { status: 415 });
@@ -55,10 +25,25 @@ export async function POST(request) {
   const payload = parsePayload(await request.json().catch(() => null));
   if (!payload) return Response.json({ error: "invalid_request" }, { status: 400 });
 
-  const endpoint = process.env.NESTJS_CHAT_URL?.trim();
-  if (endpoint) return forwardChat(endpoint, payload, request.signal);
+  let gateway;
+  try {
+    gateway = gatewayClient();
+  } catch {
+    return Response.json({ error: "chat_not_configured" }, { status: 503 });
+  }
+  if (!gateway) {
+    return payload.action === "start"
+      ? Response.json({ sessionId: crypto.randomUUID() })
+      : Response.json({ reply: translate("assistant.reply") });
+  }
 
-  return payload.action === "start"
-    ? Response.json({ sessionId: crypto.randomUUID() })
-    : Response.json({ reply: translate("assistant.reply") });
+  const { status, body } = await gateway.post("CHAT_API_ENDPOINT", payload, request.signal);
+  if (status === 504) return Response.json({ error: "chat_timeout" }, { status });
+  if (status === 200) {
+    if (payload.action === "start" && isSessionId(body?.sessionId))
+      return Response.json({ sessionId: body.sessionId });
+    if (payload.action === "message" && typeof body?.reply === "string" && body.reply.trim())
+      return Response.json({ reply: body.reply });
+  }
+  return Response.json({ error: "chat_unavailable" }, { status: status === 503 ? 503 : 502 });
 }

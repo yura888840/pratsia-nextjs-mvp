@@ -1,3 +1,5 @@
+import { matchCandidates } from "./matching.js";
+import { getSqlite } from "../../core/db/connection.js";
 import { canUseEmployerFeatures } from "../access.js";
 import { translate } from "../../common/i18n/index.js";
 import { jsonNoStore } from "../../core/http/json.js";
@@ -7,11 +9,12 @@ import { jobs, applications } from "../../core/db/schema.js";
 import { editVacancy, isBlockedVacancy, publishVacancy, setVacancyStatus } from "./vacancy-repository.js";
 import { jobSchema } from "./job-schema.js";
 
-export const employerActions = new Set(["publish", "editJob", "jobStatus", "applicationStatus"]);
+export const employerActions = new Set(["publish", "editJob", "jobStatus", "applicationStatus", "matchCandidates"]);
 
 export async function handleEmployerAction(currentUser, actionPayload) {
   if (!employerActions.has(actionPayload?.action)) return;
   if (!canUseEmployerFeatures(currentUser)) return jsonNoStore({ error: translate("app.api.company.route.tsey_rozdil_dostupnyy_lyshe_robotodavtsyam") }, 403);
+  if (actionPayload.action === "matchCandidates") return matchCandidates(currentUser, actionPayload, getSqlite());
   const connection = getDatabase();
   if ("publish" === actionPayload.action) {
     const jobValidation = jobSchema.safeParse(actionPayload.data);
