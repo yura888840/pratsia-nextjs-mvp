@@ -2,6 +2,7 @@ import { safeAuthReturnTo } from "../../../core/auth/auth-redirect.js";
 import { RegistrationForm } from "../../../common/registration/registration-form.jsx";
 import { googleConfigured } from "../../../core/auth/google-auth.js";
 import { translate } from "../../../common/i18n/index.js";
+import "../../../common/styles/role-layout.css";
 import "../../../applicant/styles/candidate.css";
 import "./registration.css";
 export const dynamic = "force-dynamic";
